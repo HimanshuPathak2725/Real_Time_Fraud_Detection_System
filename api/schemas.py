@@ -1,9 +1,10 @@
 from __future__ import annotations
 from enum import Enum
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from pydantic import BaseModel, Field, field_validator
 import uuid
+
 
 class RiskLevel(str, Enum):
     LOW = "LOW"
@@ -11,12 +12,14 @@ class RiskLevel(str, Enum):
     HIGH = "HIGH"
     CRITICAL = "CRITICAL"
 
+
 class PaymentMethod(str, Enum):
     CARD = "CARD"
     ACH = "ACH"
     WIRE = "WIRE"
     CRYPTO = "CRYPTO"
     WALLET = "WALLET"
+
 
 class TransactionIn(BaseModel):
     V1: float
@@ -49,9 +52,9 @@ class TransactionIn(BaseModel):
     V28: float
     Amount: float = Field(ge=0.0)
     Time: float = Field(default=0.0, ge=0.0)
-    
+
     transaction_id: str = Field(default_factory=lambda: f"txn_{uuid.uuid4().hex[:8]}")
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     merchant_id: Optional[str] = None
     merchant_category: Optional[str] = None
     payment_method: Optional[PaymentMethod] = None
@@ -65,6 +68,7 @@ class TransactionIn(BaseModel):
             raise ValueError("Amount must be >= 0")
         return round(v, 2)
 
+
 class ScoredTransaction(BaseModel):
     transaction_id: str
     timestamp: datetime
@@ -75,13 +79,14 @@ class ScoredTransaction(BaseModel):
     raw_if_score: float
     model_version: str
     latency_ms: float
-    
+
     # Pass-through fields
     merchant_id: Optional[str] = None
     merchant_category: Optional[str] = None
     payment_method: Optional[PaymentMethod] = None
     country: Optional[str] = None
     ip_address: Optional[str] = None
+
 
 class StatsResponse(BaseModel):
     total_scored: int
@@ -92,15 +97,16 @@ class StatsResponse(BaseModel):
     uptime_seconds: float
     model_version: str
 
+
 def risk_level_from_score(score: float) -> tuple[RiskLevel, bool]:
-    '''
+    """
     Maps the [0, 1] risk score to a level and a flag decision.
     These thresholds are explicit precision/recall trade-offs.
-    [0.00, 0.40)  -> LOW,      is_flagged=False
-    [0.40, 0.65)  -> MEDIUM,   is_flagged=False
-    [0.65, 0.82)  -> HIGH,     is_flagged=True
-    [0.82, 1.00]  -> CRITICAL, is_flagged=True
-    '''
+    [0.00, 0.40) -> LOW, is_flagged=False
+    [0.40, 0.65) -> MEDIUM, is_flagged=False
+    [0.65, 0.82) -> HIGH, is_flagged=True
+    [0.82, 1.00] -> CRITICAL, is_flagged=True
+    """
     if score < 0.40:
         return RiskLevel.LOW, False
     elif score < 0.65:
