@@ -73,10 +73,10 @@ def get_kafka_producer(servers: str):
     if KAFKA_LIB == "confluent":
         return Producer({"bootstrap.servers": servers})
     else:
-        return KafkaProducer(
-            bootstrap_servers=servers.split(","),
-            value_serializer=lambda v: json.dumps(v).encode("utf-8")
-        )
+        # NOTE: No value_serializer here — we send raw bytes explicitly.
+        # DLQ receives raw bytes (from upstream), scored-transactions receives
+        # JSON-encoded bytes. A serializer would break the DLQ path.
+        return KafkaProducer(bootstrap_servers=servers.split(","))
 
 
 def produce_dlq(producer, raw_val: bytes):
@@ -96,7 +96,8 @@ def produce_scored(producer, res_dict: dict):
         producer.produce("scored-transactions", key=key, value=payload)
         producer.poll(0)
     else:
-        producer.send("scored-transactions", key=key, value=res_dict)
+        # Send raw bytes — KafkaProducer has no serializer configured
+        producer.send("scored-transactions", key=key, value=payload)
 
 
 def main():
