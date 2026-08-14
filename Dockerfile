@@ -14,4 +14,10 @@ COPY . .
 ENV PYTHONPATH=/app
 ENV PYTHONUNBUFFERED=1
 
+# Make entrypoint executable
+RUN chmod +x scripts/entrypoint.sh
+
 EXPOSE 8000
+
+# Default command: conditional data gen + train + serve
+CMD ["/app/scripts/entrypoint.sh"]
