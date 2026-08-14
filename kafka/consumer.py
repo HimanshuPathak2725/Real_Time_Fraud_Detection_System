@@ -205,8 +205,8 @@ def main():
             processed += 1
             if res_dict.get("is_flagged"):
                 flagged += 1
-            if args.print_flagged:
-                print(f"🚨 FLAGGED {res_dict['transaction_id']} risk={res_dict['risk_score']:.3f} level={res_dict['risk_level']} ${res_dict['amount']:.2f}")
+                if args.print_flagged:
+                    print(f"🚨 FLAGGED {res_dict['transaction_id']} risk={res_dict['risk_score']:.3f} level={res_dict['risk_level']} ${res_dict['amount']:.2f}")
 
             if processed % 100 == 0:
                 elapsed = time.time() - start_time
